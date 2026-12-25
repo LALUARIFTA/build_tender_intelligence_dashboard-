@@ -1,0 +1,8 @@
+node_modules/
+dist/
+graphify-out/
+*.local
+.env
+.env.*
+!.env.example
+/vestra_meridian_build_tender_intelligence_dashboard.html

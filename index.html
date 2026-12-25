@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vestra — Meridian Build · Tender Intelligence Dashboard</title>
+  <meta name="description" content="Explore a construction tender dashboard with pipeline charts, a submission calendar, and demo workspace data." />
+  <link rel="icon" type="image/svg+xml" href="./src/assets/vestra.svg" />
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body class="h-dvh overflow-hidden flex flex-col bg-[#F4F5F8] text-slate-900">
+
+  <!-- ==================== STICKY TOPBAR ==================== -->
+  <header class="sticky top-0 z-30 h-16 shrink-0 bg-white border-b border-[#EAECEF] px-2.5 sm:px-4 lg:px-5 flex items-center justify-between gap-2 sm:gap-3">
+    <!-- Left: Mobile Toggle + Brand Logo -->
+    <div class="flex items-center gap-1 sm:gap-3 lg:w-[216px] shrink-0">
+      <button id="btnMobileMenu" type="button" class="lg:hidden p-1.5 sm:p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors" aria-label="Toggle navigation">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+      <button type="button" id="brandHomeLink" aria-label="Vestra home" class="flex items-center gap-2.5 group focus:outline-none">
+        <!-- Custom Sharp SVG Logo Mark for Vestra -->
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="shrink-0 transition-transform duration-200 group-hover:scale-105">
+          <rect x="2.5" y="2.5" width="27" height="27" rx="8" stroke="#0F172A" stroke-width="3.2" fill="#FFFFFF"/>
+          <path d="M10.5 11.5L16 21.5L21.5 11.5" stroke="#4F46E5" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="24" cy="24" r="3.5" fill="#D97706" stroke="#FFFFFF" stroke-width="1.5"/>
+        </svg>
+        <span class="hidden sm:inline text-[19px] font-bold tracking-tight text-slate-900">Vestra</span>
+      </button>
+    </div>
+
+    <!-- Center: Global Pill Search + Filter Button -->
+    <div class="flex-1 min-w-0 max-w-md flex items-center gap-2 sm:gap-2.5 relative">
+      <div class="relative min-w-0 flex-1">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input
+          id="globalSearchInput"
+          type="text"
+          autocomplete="off"
+          aria-label="Search tenders, tasks and rates"
+          placeholder="Search items, clauses, drawings"
+          class="w-full h-10 pl-9 pr-2 sm:pl-10 sm:pr-12 rounded-full bg-[#F3F4F6] border border-transparent text-[13px] text-slate-800 placeholder-slate-400 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none transition-all"
+        />
+        <kbd class="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 bg-white border border-slate-200 rounded-md absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none shadow-2xs">⌘K</kbd>
+        <!-- Global Search Instant Results Dropdown -->
+        <div id="globalSearchResults" class="hidden fixed inset-x-2.5 top-14 sm:absolute sm:left-0 sm:right-0 sm:top-12 bg-white border border-[#E5E7EB] rounded-2xl shadow-xl overflow-hidden z-50 max-h-80 overflow-y-auto custom-scrollbar"></div>
+      </div>
+
+      <!-- Circular Filter Button -->
+      <div class="relative">
+        <button id="btnGlobalFilter" type="button" data-tip="Quick filters" aria-label="Quick filters" class="tip-bottom w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-dashed border-slate-300 bg-white hover:border-brand-500 hover:bg-brand-50/50 text-slate-600 hover:text-brand-600 flex items-center justify-center transition-all">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+        </button>
+        <!-- Quick Filter Popover -->
+        <div id="quickFilterPopover" class="hidden fixed inset-x-2.5 top-14 sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-64 bg-white border border-[#E5E7EB] rounded-2xl shadow-xl p-4 z-50">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Quick Filters</span>
+            <button id="btnClearQuickFilters" type="button" class="text-[11px] font-medium text-brand-600 hover:text-brand-700">Reset all</button>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Tender Stage</label>
+              <select id="qfStage" class="w-full h-9 px-2.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-500 focus:outline-none">
+                <option value="All">All stages</option>
+                <option value="Invited">Invited</option>
+                <option value="Go decision">Go decision</option>
+                <option value="Submitted">Submitted</option>
+                <option value="Shortlisted">Shortlisted</option>
+                <option value="Won">Won</option>
+                <option value="Lost">Lost</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Minimum Value (£m)</label>
+              <input id="qfMinVal" type="number" min="0" step="1" placeholder="e.g. 10" class="w-full h-9 px-2.5 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-500 focus:outline-none" />
+            </div>
+            <button id="btnApplyQuickFilters" type="button" class="w-full h-9 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition-colors">Apply Filters</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Notifications, Team Avatars, + New Tender CTA -->
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <!-- Notification Bell -->
+      <div class="relative">
+        <button id="btnNotifications" type="button" data-tip="Notifications" aria-label="Notifications" class="tip-bottom relative w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 flex items-center justify-center transition-colors">
+          <i data-lucide="bell" class="w-[18px] h-[18px]"></i>
+          <span id="notifBadgeDot" class="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-accent-600 ring-2 ring-white"></span>
+        </button>
+        <!-- Notifications Dropdown -->
+        <div id="notifDropdown" class="hidden fixed inset-x-2.5 top-14 sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:w-96 bg-white border border-[#E5E7EB] rounded-2xl shadow-xl overflow-hidden z-50">
+          <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-semibold text-slate-900">Notifications</span>
+              <span id="notifUnreadCount" class="px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-brand-50 text-brand-700">3</span>
+            </div>
+            <button id="btnMarkAllRead" type="button" class="text-xs font-medium text-brand-600 hover:text-brand-700">Mark all read</button>
+          </div>
+          <div id="notifList" class="divide-y divide-slate-100 max-h-80 overflow-y-auto custom-scrollbar"></div>
+        </div>
+      </div>
+
+      <!-- Overlapping Team Avatar Stack -->
+      <div class="relative hidden sm:block">
+        <button id="btnTeamPopover" type="button" class="flex items-center -space-x-2 p-0.5 rounded-full hover:bg-slate-100 transition-colors focus:outline-none" title="Active workspace collaborators">
+          <img src="./src/assets/marcus-reid.jpg" alt="Marcus Reid" data-avatar-fallback="m1" class="w-8 h-8 rounded-full object-cover ring-2 ring-white" />
+          <img src="./src/assets/clara-chen.jpg" alt="Clara Chen" data-avatar-fallback="f2" class="w-8 h-8 rounded-full object-cover ring-2 ring-white" />
+          <img src="./src/assets/david-brooks.jpg" alt="David Brooks" data-avatar-fallback="m2" class="w-8 h-8 rounded-full object-cover ring-2 ring-white" />
+        </button>
+        <div id="teamPopover" class="hidden absolute right-0 top-12 w-64 bg-white border border-[#E5E7EB] rounded-2xl shadow-xl p-3 z-50">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-2 pb-2">Estimating Team Online</div>
+          <div id="teamPopoverList" class="space-y-1"></div>
+        </div>
+      </div>
+
+      <!-- Primary CTA: + New tender -->
+      <button id="btnNewTenderTop" type="button" aria-label="New tender" class="w-9 h-9 justify-center sm:w-auto sm:h-10 sm:px-5 rounded-full bg-accent-600 hover:bg-accent-700 active:scale-[0.98] text-white text-[13px] font-semibold flex items-center gap-1.5 shadow-sm shadow-accent-600/20 transition-all">
+        <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+        <span class="hidden sm:inline">New tender</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== SHELL: SIDEBAR + MAIN ==================== -->
+  <div class="flex-1 flex overflow-hidden relative">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobileSidebarBackdrop" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-40 lg:hidden overlay-backdrop"></div>
+
+    <!-- LEFT SIDEBAR (Independent Scroll) -->
+    <aside id="appSidebar" class="fixed lg:static inset-y-0 left-0 z-50 lg:z-20 w-[236px] shrink-0 bg-white border-r border-[#EAECEF] flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out h-full">
+      <div class="flex-1 overflow-y-auto custom-scrollbar px-3.5 py-5">
+        <!-- Mobile close row -->
+        <div class="flex items-center justify-between mb-3 lg:hidden px-1">
+          <span class="text-sm font-bold text-slate-900">Vestra Menu</span>
+          <button id="btnCloseMobileSidebar" type="button" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Workspace Identity -->
+        <div class="px-2 mb-5">
+          <h2 id="sidebarWorkspaceName" class="text-[17px] font-bold tracking-tight text-slate-900 leading-tight">Meridian Build</h2>
+          <p id="sidebarWorkspaceMeta" class="text-[12px] text-slate-500 mt-0.5 tabular-nums">Workspace · 12 live tenders</p>
+        </div>
+
+        <!-- WORKSPACE Section -->
+        <div class="mb-5">
+          <div class="px-2.5 mb-2 text-[10.5px] font-semibold uppercase tracking-[0.07em] text-slate-400">Workspace</div>
+          <nav id="sidebarNav" class="space-y-1">
+            <button type="button" data-nav="all-tenders" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all">
+              <span class="flex items-center gap-2.5">
+                <i data-lucide="folder" class="w-4 h-4 shrink-0"></i>
+                <span>All tenders</span>
+              </span>
+            </button>
+            <button type="button" data-nav="tasks" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all">
+              <span class="flex items-center gap-2.5">
+                <i data-lucide="clipboard-check" class="w-4 h-4 shrink-0"></i>
+                <span>Tasks and approvals</span>
+              </span>
+              <span id="sidebarTasksBadge" class="px-1.5 py-0.5 text-[11px] font-semibold rounded-md bg-slate-100 text-slate-600 tabular-nums">5</span>
+            </button>
+            <button type="button" data-nav="rate-library" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all">
+              <span class="flex items-center gap-2.5">
+                <i data-lucide="book-open" class="w-4 h-4 shrink-0"></i>
+                <span>Rate library</span>
+              </span>
+            </button>
+            <button type="button" data-nav="activity-log" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all">
+              <span class="flex items-center gap-2.5">
+                <i data-lucide="activity" class="w-4 h-4 shrink-0"></i>
+                <span>Activity log</span>
+              </span>
+            </button>
+            <button type="button" data-nav="settings" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all">
+              <span class="flex items-center gap-2.5">
+                <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
+                <span>Settings</span>
+              </span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="border-t border-slate-100 my-4"></div>
+
+        <!-- RECENT TENDERS Section -->
+        <div>
+          <div class="px-2.5 mb-2 text-[10.5px] font-semibold uppercase tracking-[0.07em] text-slate-400">Recent Tenders</div>
+          <div id="sidebarRecentTenders" class="space-y-0.5"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Pinned Profile Card -->
+      <div class="p-3 border-t border-slate-100 bg-white relative">
+        <div id="profileMenuDropdown" class="hidden absolute bottom-[74px] left-3 right-3 bg-white border border-[#E5E7EB] rounded-2xl shadow-xl py-1.5 z-50">
+          <button type="button" id="btnProfileSettings" class="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2">
+            <i data-lucide="user-cog" class="w-3.5 h-3.5 text-slate-400"></i> Workspace settings
+          </button>
+          <button type="button" id="btnResetDataProfile" class="w-full px-3.5 py-2 text-left text-xs font-medium text-amber-700 hover:bg-amber-50 flex items-center gap-2">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-amber-600"></i> Reset data default
+          </button>
+          <div class="border-t border-slate-100 my-1"></div>
+          <button type="button" id="btnSignOutMock" class="w-full px-3.5 py-2 text-left text-xs font-medium text-rose-600 hover:bg-rose-50 flex items-center gap-2">
+            <i data-lucide="log-out" class="w-3.5 h-3.5 text-rose-500"></i> Sign out
+          </button>
+        </div>
+
+        <button id="btnProfileMenu" type="button" class="w-full flex items-center justify-between gap-2.5 p-2 rounded-2xl bg-[#F8FAFC] hover:bg-slate-100 border border-[#EEF0F4] transition-colors text-left">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="relative shrink-0">
+              <img src="./src/assets/elena-vance.jpg" alt="Elena Vance" data-avatar-fallback="f1" class="w-9 h-9 rounded-full object-cover ring-2 ring-white" />
+              <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>
+            </div>
+            <div class="min-w-0">
+              <div class="text-[9.5px] font-bold uppercase tracking-wider text-brand-600 leading-none">Estimator</div>
+              <div class="text-[13px] font-semibold text-slate-900 truncate mt-1 leading-tight">Elena Vance</div>
+            </div>
+          </div>
+          <i data-lucide="more-horizontal" class="w-4 h-4 text-slate-400 shrink-0"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN SCROLLABLE WORKSPACE -->
+    <main id="mainContent" class="flex-1 overflow-y-auto custom-scrollbar px-4 sm:px-6 lg:px-7 py-5">
+      <!-- Dynamic SPA View Container -->
+      <noscript><p>Enable JavaScript to open the Vestra dashboard.</p></noscript>
+      <div id="viewRoot" class="max-w-[1440px] mx-auto pb-10"></div>
+    </main>
+  </div>
+
+  <!-- ==================== GLOBAL FLOATING CHART TOOLTIP ==================== -->
+  <div id="vestraTooltip" class="vestra-tooltip"></div>
+
+  <!-- ==================== TENDER DETAIL SLIDE-OVER DRAWER ==================== -->
+  <div id="detailDrawerWrap" class="hidden fixed inset-0 z-50 flex justify-end">
+    <div id="detailDrawerBackdrop" class="fixed inset-0 bg-slate-900/35 backdrop-blur-[1px] overlay-backdrop"></div>
+    <div id="detailDrawerPanel" class="relative z-10 w-full max-w-md bg-white h-full shadow-2xl flex flex-col drawer-panel translate-x-full">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <span id="drawerEyebrow" class="text-[11px] font-semibold uppercase tracking-wider text-brand-600">Tender Detail</span>
+          <h3 id="drawerTitle" class="text-lg font-bold text-slate-900 mt-0.5">—</h3>
+        </div>
+        <button id="btnCloseDrawer" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="drawerBody" class="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-5"></div>
+      <div id="drawerFooter" class="px-6 py-4 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between gap-3"></div>
+    </div>
+  </div>
+
+  <!-- ==================== UNIVERSAL CRUD MODAL ==================== -->
+  <div id="crudModalWrap" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div id="crudModalBackdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] overlay-backdrop"></div>
+    <div id="crudModalPanel" class="relative z-10 w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden modal-panel scale-95 opacity-0">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 id="crudModalTitle" class="text-base font-bold text-slate-900">Create Record</h3>
+          <p id="crudModalSubtitle" class="text-xs text-slate-500 mt-0.5">Complete the required fields below.</p>
+        </div>
+        <button id="btnCloseCrudModal" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="crudModalForm" novalidate class="p-6 space-y-4 max-h-[75vh] overflow-y-auto custom-scrollbar"></form>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRMATION DIALOG MODAL ==================== -->
+  <div id="confirmModalWrap" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <div id="confirmModalBackdrop" class="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px]"></div>
+    <div class="relative z-10 w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 p-6">
+      <div class="flex items-start gap-3.5">
+        <div id="confirmIconWrap" class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div class="flex-1">
+          <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Confirm Action</h3>
+          <p id="confirmMessage" class="text-xs text-slate-500 mt-1 leading-relaxed">Are you sure you want to proceed?</p>
+        </div>
+      </div>
+      <div class="mt-6 flex items-center justify-end gap-2.5">
+        <button id="btnConfirmCancel" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors">Cancel</button>
+        <button id="btnConfirmProceed" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[80] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+</body>
+</html>
