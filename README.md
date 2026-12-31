@@ -1,5 +1,7 @@
 # Vestra — Build Tender Intelligence Dashboard
 
+Dibuat oleh [Lalu Arif Trasna Ashari](https://github.com/LALUARIFTA)
+
 Template frontend untuk memantau tender konstruksi, dari undangan hingga hasil penawaran. Dashboard langsung terbuka dengan data demo, tanpa login, backend, atau API key.
 
 **[Buka demo](https://laluarifta.github.io/build_tender_intelligence_dashboard-/)** · **[Gunakan template ini](https://github.com/LALUARIFTA/build_tender_intelligence_dashboard-/generate)**
